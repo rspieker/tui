@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import { Transform, type TransformCallback, type TransformOptions } from "node:stream";
+import type { MouseButton } from "./input";
 
 export type PaneOptions = {
 	x: number;
@@ -9,8 +10,28 @@ export type PaneOptions = {
 	maxLines?: number;
 };
 
+export type PaneMouseEvent = {
+	x: number;       // pane-local, 0-indexed
+	y: number;       // pane-local, 0-indexed
+	screenX: number; // terminal column, 1-indexed
+	screenY: number; // terminal row, 1-indexed
+	button: MouseButton;
+	action: "press" | "release" | "move";
+	wheel: "up" | "down" | null;
+	drag: boolean;
+	shift: boolean;
+	alt: boolean;
+	ctrl: boolean;
+};
+
 export type PaneEvents = {
 	dirty: [];
+	mousedown:  [PaneMouseEvent];
+	mouseup:    [PaneMouseEvent];
+	mousemove:  [PaneMouseEvent];
+	mouseenter: [PaneMouseEvent];
+	mouseleave: [PaneMouseEvent];
+	wheel:      [PaneMouseEvent];
 };
 
 export class Pane extends Transform {
@@ -19,6 +40,7 @@ export class Pane extends Transform {
 	#width: number;
 	#height: number;
 	#highlighted = false;
+	#borderless = false;
 	#buffer = "";
 	#lines: Array<string> = [];
 	#contentDirty = false;
@@ -42,6 +64,16 @@ export class Pane extends Transform {
 	set highlighted(value: boolean) {
 		if (this.#highlighted === value) return;
 		this.#highlighted = value;
+		this.events.emit("dirty");
+	}
+
+	get borderless(): boolean {
+		return this.#borderless;
+	}
+
+	set borderless(value: boolean) {
+		if (this.#borderless === value) return;
+		this.#borderless = value;
 		this.events.emit("dirty");
 	}
 
