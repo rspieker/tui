@@ -70,8 +70,15 @@ let focused = -1;
 process.stdin.setRawMode(true);
 process.stdin.resume();
 
+process.on("SIGINT", () => {
+	input.destroy();
+	process.stdout.write("\x1b[2J\x1b[H\x1b[?25h");
+	process.exit(0);
+});
+
 input.events.on("key", (key: Buffer) => {
 	if (key[0] === 3 || key.toString() === "q") {
+		input.destroy();
 		process.stdout.write("\x1b[2J\x1b[H\x1b[?25h");
 		process.exit(0);
 	}
