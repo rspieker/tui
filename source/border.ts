@@ -15,59 +15,6 @@ export const HH = HR | HL;
 
 export type BorderStyle = Map<number, string>;
 
-export const ascii: BorderStyle = new Map([
-	[LH, /*      */ "-"],
-	[LV, /*      */ "|"],
-	[LD | LR, /* */ "+"],
-	[LD | LL, /* */ "+"],
-	[LU | LR, /* */ "+"],
-	[LU | LL, /* */ "+"],
-	[LV | LR, /* */ "+"],
-	[LV | LL, /* */ "+"],
-	[LD | LH, /* */ "+"],
-	[LU | LH, /* */ "+"],
-	[LV | LH, /* */ "+"],
-	[LL, /*      */ "-"],
-	[LU, /*      */ "|"],
-	[LR, /*      */ "|"],
-	[LD, /*      */ "|"],
-]);
-
-export const thin: BorderStyle = new Map([
-	[LH, /*      */ "─"],
-	[LV, /*      */ "│"],
-	[LD | LR, /* */ "┌"],
-	[LD | LL, /* */ "┐"],
-	[LU | LR, /* */ "└"],
-	[LU | LL, /* */ "┘"],
-	[LV | LR, /* */ "├"],
-	[LV | LL, /* */ "┤"],
-	[LD | LH, /* */ "┬"],
-	[LU | LH, /* */ "┴"],
-	[LV | LH, /* */ "┼"],
-	[LL, /*      */ "╴"],
-	[LU, /*      */ "╵"],
-	[LR, /*      */ "╶"],
-	[LD, /*      */ "╷"],
-]);
-
-export const thick: BorderStyle = new Map([
-	[HH, /*      */ "━"],
-	[HV, /*      */ "┃"],
-	[HD | HL, /* */ "┓"],
-	[HD | HR, /* */ "┏"],
-	[HU | HR, /* */ "┗"],
-	[HU | HL, /* */ "┛"],
-	[HV | HR, /* */ "┣"],
-	[HD | HH, /* */ "┳"],
-	[HU | HH, /* */ "┻"],
-	[HV | HH, /* */ "╋"],
-	[HL, /*      */ "╸"],
-	[HU, /*      */ "╹"],
-	[HR, /*      */ "╺"],
-	[HD, /*      */ "╻"],
-]);
-
 export const mixed: BorderStyle = new Map([
 	[LH, /*                */ "─"],
 	[HH, /*                */ "━"],
@@ -153,8 +100,27 @@ export const mixed: BorderStyle = new Map([
 	[HU | LD, /*           */ "╿"],
 ]);
 
+export const light = new Map(
+	[...mixed.keys()].map((bit) => {
+		const lightBit = (bit & (LV | LH)) | ((bit & (HV | HH)) >> 4);
+		return [bit, mixed.get(lightBit)];
+	}),
+) as BorderStyle;
+export const heavy = new Map(
+	[...mixed.keys()].map((bit) => {
+		const heavyBit = (bit & (HV | HH)) | ((bit & (LV | LH)) << 4);
+		return [bit, mixed.get(heavyBit)];
+	}),
+) as BorderStyle;
+export const ascii = new Map(
+	[...mixed.keys()].map((bit) => {
+		const hasH = (bit & (LR | LL | HR | HL)) !== 0;
+		const hasV = (bit & (LU | LD | HU | HD)) !== 0;
+		return [bit, hasH && hasV ? "+" : hasH ? "-" : "|"];
+	}),
+) as BorderStyle;
 export const rounded: BorderStyle = new Map([
-	...thin,
+	...light,
 	[LD | LR, "╭"],
 	[LD | LL, "╮"],
 	[LU | LL, "╯"],
