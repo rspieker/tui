@@ -160,3 +160,91 @@ export const rounded: BorderStyle = new Map([
 	[LU | LL, "╯"],
 	[LU | LR, "╰"],
 ]);
+
+export type PaneInfo = { borderless: boolean; highlighted: boolean };
+
+type PaneAt = (row: number, col: number) => PaneInfo | null;
+
+export function hasVertical(
+	rowBand: number,
+	col: number,
+	numCols: number,
+	paneAt: PaneAt,
+): boolean {
+	const left = col > 0 ? paneAt(rowBand, col - 1) : null;
+	const right = col < numCols ? paneAt(rowBand, col) : null;
+	if (left === right) return false;
+	return (
+		(left !== null && !left.borderless) || (right !== null && !right.borderless)
+	);
+}
+
+export function hasHorizontal(
+	row: number,
+	colBand: number,
+	numRows: number,
+	paneAt: PaneAt,
+): boolean {
+	const above = row > 0 ? paneAt(row - 1, colBand) : null;
+	const below = row < numRows ? paneAt(row, colBand) : null;
+	if (above === below) return false;
+	return (
+		(above !== null && !above.borderless) ||
+		(below !== null && !below.borderless)
+	);
+}
+
+export function verticalBits(
+	rowBand: number,
+	col: number,
+	numCols: number,
+	paneAt: PaneAt,
+): number {
+	if (!hasVertical(rowBand, col, numCols, paneAt)) return NN;
+	const l = paneAt(rowBand, col - 1);
+	const r = paneAt(rowBand, col);
+	return l?.highlighted || r?.highlighted ? HV : LV;
+}
+
+export function horizontalBits(
+	row: number,
+	colBand: number,
+	numRows: number,
+	paneAt: PaneAt,
+): number {
+	if (!hasHorizontal(row, colBand, numRows, paneAt)) return NN;
+	const a = paneAt(row - 1, colBand);
+	const b = paneAt(row, colBand);
+	return a?.highlighted || b?.highlighted ? HH : LH;
+}
+
+export function intersectionBits(
+	row: number,
+	col: number,
+	numRows: number,
+	numCols: number,
+	paneAt: PaneAt,
+): number {
+	let bits = NN;
+	if (row > 0 && hasVertical(row - 1, col, numCols, paneAt)) {
+		const l = paneAt(row - 1, col - 1),
+			r = paneAt(row - 1, col);
+		bits |= l?.highlighted || r?.highlighted ? HU : LU;
+	}
+	if (row < numRows && hasVertical(row, col, numCols, paneAt)) {
+		const l = paneAt(row, col - 1),
+			r = paneAt(row, col);
+		bits |= l?.highlighted || r?.highlighted ? HD : LD;
+	}
+	if (col > 0 && hasHorizontal(row, col - 1, numRows, paneAt)) {
+		const a = paneAt(row - 1, col - 1),
+			b = paneAt(row, col - 1);
+		bits |= a?.highlighted || b?.highlighted ? HL : LL;
+	}
+	if (col < numCols && hasHorizontal(row, col, numRows, paneAt)) {
+		const a = paneAt(row - 1, col),
+			b = paneAt(row, col);
+		bits |= a?.highlighted || b?.highlighted ? HR : LR;
+	}
+	return bits;
+}

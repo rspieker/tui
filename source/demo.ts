@@ -1,4 +1,4 @@
-import { mixed } from "./border";
+import { mixed, ascii } from "./border";
 import { grid } from "./grid";
 import { Input } from "./input";
 import { Pane } from "./pane";
@@ -26,8 +26,9 @@ class LogoWidget extends Widget {
 }
 
 const input = new Input(process.stdin);
+const style = Math.random() > 0.7 ? ascii : mixed;
 
-const tui = new TUI(process.stdout, layout, mixed, {
+const tui = new TUI(process.stdout, layout, style, {
 	factory: (name) => (name === "logo" ? new LogoWidget() : new Pane()),
 	input,
 });
